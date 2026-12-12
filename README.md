@@ -3,6 +3,7 @@
 Research prototype. Question: can a model learn a compact, shared, hierarchical representation of an event that is sufficient to predict what happens next across text, images, speech and sound?
 
 - Spec (v2.2): [docs/spec.md](docs/spec.md); v1 for history: [docs/spec-v1.md](docs/spec-v1.md)
+- Next phase (proposal, not approved): [docs/compression-ladder.md](docs/compression-ladder.md), compression ladder C0-C7
 - Phase 1 pilot (500 examples, cloud CPU): [pilot/PILOT_REPORT.md](pilot/PILOT_REPORT.md)
 
 Kept separate from the GTX 1060 inference engine until Phase 1 shows a measurable benefit over continuous and non-hierarchical baselines.
