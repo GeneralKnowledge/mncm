@@ -4,6 +4,12 @@ Date: 2026-12-12. Spec: [`docs/spec.md`](../docs/spec.md) v2.1, §4.8.
 Machine: cloud session, 4 CPU cores, 15 GB RAM, no GPU. PyTorch 2.15.0 (CPU), transformers 5.27.1, Python 3.13.
 Raw numbers: [`results/`](results/) (per-encoder metadata JSON, training logs, splits, the pilot manifest).
 
+> **Superseded by spec v2.2 (historical record, kept as run).** Two choices in this pilot no longer apply to Phase 1a:
+> - **Clotho split.** The pilot's 2,000 train / 400 validation / 1,439 unused carve-out is replaced by 2,000 development clips for training, the **official validation split (1,045)** for model selection, and the **official evaluation split (1,045)** for final testing only; 1,839 development clips are unused ([spec §0.2](../docs/spec.md)).
+> - **Arm B environmental sound.** The pilot's HuBERT fallback is replaced by **BEATs_iter3 (pre-trained, not AudioSet fine-tuned)** from the official Microsoft host, with URL, size, SHA-256, config and code revision recorded.
+>
+> The item counts and cost estimates below use the old split; the rest of the report is unchanged.
+
 **Verdict:** the pipeline works end to end. All 9 encoder runs succeeded, and the cost of the full Phase 1a can now be estimated from measurements (below). The training check found one real problem: **the shared-VQ model (B4) learns far more slowly than the continuous baseline (B0), and its codes stay mostly segregated by modality**. That needs two small changes before the ladder runs (§5). The pilot used training items only, so it gives **no evidence for or against the hypothesis**.
 
 ## 1. What was fetched
