@@ -1,0 +1,32 @@
+{
+ "encoder": "siglip2_text",
+ "model_id": "google/siglip2-base-patch16-224",
+ "revision": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+ "modality": "text",
+ "arm": "A",
+ "n": 1000,
+ "token_dim": 768,
+ "pooled_dim": 768,
+ "max_tokens": 64,
+ "mean_tokens": 1.0,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "lowercase, pad max_length 64 (SigLIP2 convention)",
+  "layer": "text projection (pooled only)"
+ },
+ "params_m": 375.2,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 3.0,
+  "run_s": 21.0,
+  "items_per_s": 47.57,
+  "audio_hours": 0.0,
+  "x_realtime": null,
+  "peak_rss_mb": 1451,
+  "disk_mb": 3.25
+ }
+}

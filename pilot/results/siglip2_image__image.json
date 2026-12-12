@@ -1,0 +1,32 @@
+{
+ "encoder": "siglip2_image",
+ "model_id": "google/siglip2-base-patch16-224",
+ "revision": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+ "modality": "image",
+ "arm": "A",
+ "n": 100,
+ "token_dim": 768,
+ "pooled_dim": 768,
+ "max_tokens": 64,
+ "mean_tokens": 64.0,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "Siglip2 image processor (default)",
+  "layer": "vision last_hidden_state + pooler"
+ },
+ "params_m": 375.2,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 11.5,
+  "run_s": 18.4,
+  "items_per_s": 5.45,
+  "audio_hours": 0.0,
+  "x_realtime": null,
+  "peak_rss_mb": 1603,
+  "disk_mb": 9.55
+ }
+}

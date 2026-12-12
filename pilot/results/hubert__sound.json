@@ -1,0 +1,32 @@
+{
+ "encoder": "hubert",
+ "model_id": "facebook/hubert-base-ls960",
+ "revision": "dba3bb02fda4248b6e082697eee756de8fe8aa8a",
+ "modality": "sound",
+ "arm": "A,B",
+ "n": 100,
+ "token_dim": 768,
+ "pooled_dim": 768,
+ "max_tokens": 64,
+ "mean_tokens": 64.0,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "mono, resample to 16 kHz, max 30 s, no padding (batch 1)",
+  "layer": "last_hidden_state, area-pooled to <=64 tokens; pooled = mean"
+ },
+ "params_m": 94.4,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 1.3,
+  "run_s": 81.7,
+  "items_per_s": 1.22,
+  "audio_hours": 0.603,
+  "x_realtime": 26.6,
+  "peak_rss_mb": 1788,
+  "disk_mb": 9.55
+ }
+}

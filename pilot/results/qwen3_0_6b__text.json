@@ -1,0 +1,32 @@
+{
+ "encoder": "qwen3_0_6b",
+ "model_id": "Qwen/Qwen3-0.6B",
+ "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+ "modality": "text",
+ "arm": "B (second experiment)",
+ "n": 1000,
+ "token_dim": 1024,
+ "pooled_dim": 1024,
+ "max_tokens": 64,
+ "mean_tokens": 12.406,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "tokenizer, max 64 tokens",
+  "layer": "last_hidden_state; pooled = masked mean"
+ },
+ "params_m": 596.0,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 2.5,
+  "run_s": 35.3,
+  "items_per_s": 28.36,
+  "audio_hours": 0.0,
+  "x_realtime": null,
+  "peak_rss_mb": 4123,
+  "disk_mb": 26.5
+ }
+}

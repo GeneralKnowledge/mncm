@@ -1,0 +1,32 @@
+{
+ "encoder": "clap_text",
+ "model_id": "laion/clap-htsat-unfused",
+ "revision": "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a",
+ "modality": "text",
+ "arm": "A",
+ "n": 1000,
+ "token_dim": 512,
+ "pooled_dim": 512,
+ "max_tokens": 64,
+ "mean_tokens": 1.0,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "ClapProcessor text, padding",
+  "layer": "text projection (pooled only)"
+ },
+ "params_m": 153.5,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 2.2,
+  "run_s": 10.0,
+  "items_per_s": 99.71,
+  "audio_hours": 0.0,
+  "x_realtime": null,
+  "peak_rss_mb": 1441,
+  "disk_mb": 2.27
+ }
+}

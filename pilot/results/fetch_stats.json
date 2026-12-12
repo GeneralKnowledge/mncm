@@ -1,0 +1,21 @@
+{
+ "revisions": {
+  "deep9539/flickr-audio-image": "eccef427e2398ade609d40c1dcc9b5c30dce8641",
+  "shivangibithel/Flickr8k": "89173bc6ee039ac347ced51fb19ea1260d4c4b38",
+  "gpantaz/karpathy_split": "6d16916e8b915bd0a55bd1b7ba31ad0bd50b1160",
+  "gijs/clotho": "93be4f14a2d662389bb30c324781d2b489b583fd"
+ },
+ "n_items": {
+  "speech": 500,
+  "image": 100,
+  "text": 1000,
+  "sound": 100
+ },
+ "media_bytes": 146592523,
+ "captions_txt_matches_karpathy_first500": 377,
+ "flickr_images_with_all5_audio": 8000,
+ "audio_rowgroups": 10,
+ "image_rowgroups": 8,
+ "clotho_rowgroups": 2,
+ "n_clotho_dev": 3839
+}

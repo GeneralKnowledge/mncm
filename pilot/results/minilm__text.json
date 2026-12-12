@@ -1,0 +1,32 @@
+{
+ "encoder": "minilm",
+ "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+ "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+ "modality": "text",
+ "arm": "B",
+ "n": 1000,
+ "token_dim": 384,
+ "pooled_dim": 384,
+ "max_tokens": 64,
+ "mean_tokens": 14.409,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "tokenizer, max 64 tokens",
+  "layer": "last_hidden_state; pooled = masked mean"
+ },
+ "params_m": 22.7,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 1.5,
+  "run_s": 1.5,
+  "items_per_s": 649.86,
+  "audio_hours": 0.0,
+  "x_realtime": null,
+  "peak_rss_mb": 864,
+  "disk_mb": 11.6
+ }
+}

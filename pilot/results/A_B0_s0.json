@@ -1,0 +1,198 @@
+{
+ "summary": {
+  "arm": "A",
+  "variant": "B0",
+  "seed": 0,
+  "steps": 300,
+  "params_m": 8.3,
+  "train_s": 44.7,
+  "s_per_step": 0.149,
+  "peak_rss_mb": 1239,
+  "first": {
+   "step": 1,
+   "loss": 5.2563,
+   "contrastive": 5.2563,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 128,
+   "s_per_step": 0.158
+  },
+  "last": {
+   "step": 300,
+   "loss": 0.9849,
+   "contrastive": 0.9849,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 126,
+   "s_per_step": 0.149
+  },
+  "train_set_retrieval": {
+   "image->text": {
+    "R1": 0.99,
+    "R5": 1.0,
+    "n_query": 100,
+    "n_cand": 500
+   },
+   "speech->text": {
+    "R1": 0.81,
+    "R5": 0.968,
+    "n_query": 500,
+    "n_cand": 500
+   },
+   "sound->text": {
+    "R1": 0.93,
+    "R5": 0.99,
+    "n_query": 100,
+    "n_cand": 500
+   },
+   "text->image": {
+    "R1": 0.966,
+    "R5": 1.0,
+    "n_query": 500,
+    "n_cand": 100
+   }
+  },
+  "code_usage": {},
+  "dims": {
+   "image": 768,
+   "text": 1280,
+   "speech": 768,
+   "sound": 512
+  },
+  "note": "pilot = training items only; retrieval here is a training-set sanity check"
+ },
+ "log": [
+  {
+   "step": 1,
+   "loss": 5.2563,
+   "contrastive": 5.2563,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 128,
+   "s_per_step": 0.158
+  },
+  {
+   "step": 25,
+   "loss": 3.2513,
+   "contrastive": 3.2513,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 130,
+   "s_per_step": 0.143
+  },
+  {
+   "step": 50,
+   "loss": 2.7788,
+   "contrastive": 2.7788,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 126,
+   "s_per_step": 0.143
+  },
+  {
+   "step": 75,
+   "loss": 2.7332,
+   "contrastive": 2.7332,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 130,
+   "s_per_step": 0.146
+  },
+  {
+   "step": 100,
+   "loss": 1.8718,
+   "contrastive": 1.8718,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 120,
+   "s_per_step": 0.146
+  },
+  {
+   "step": 125,
+   "loss": 1.8921,
+   "contrastive": 1.8921,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 130,
+   "s_per_step": 0.147
+  },
+  {
+   "step": 150,
+   "loss": 1.6386,
+   "contrastive": 1.6386,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 128,
+   "s_per_step": 0.148
+  },
+  {
+   "step": 175,
+   "loss": 1.516,
+   "contrastive": 1.516,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 130,
+   "s_per_step": 0.149
+  },
+  {
+   "step": 200,
+   "loss": 1.2367,
+   "contrastive": 1.2367,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 124,
+   "s_per_step": 0.148
+  },
+  {
+   "step": 225,
+   "loss": 1.1739,
+   "contrastive": 1.1739,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 126,
+   "s_per_step": 0.148
+  },
+  {
+   "step": 250,
+   "loss": 1.2567,
+   "contrastive": 1.2567,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 134,
+   "s_per_step": 0.148
+  },
+  {
+   "step": 275,
+   "loss": 1.0159,
+   "contrastive": 1.0159,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 130,
+   "s_per_step": 0.149
+  },
+  {
+   "step": 300,
+   "loss": 0.9849,
+   "contrastive": 0.9849,
+   "recon": 0.0,
+   "xrecon": 0.0,
+   "commit": 0.0,
+   "batch": 126,
+   "s_per_step": 0.149
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+torch
+torchaudio
+transformers
+pyarrow
+pandas
+soundfile
+pillow
+huggingface_hub

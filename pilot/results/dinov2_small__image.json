@@ -1,0 +1,32 @@
+{
+ "encoder": "dinov2_small",
+ "model_id": "facebook/dinov2-small",
+ "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+ "modality": "image",
+ "arm": "B",
+ "n": 100,
+ "token_dim": 384,
+ "pooled_dim": 384,
+ "max_tokens": 64,
+ "mean_tokens": 64.0,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "Dinov2 image processor (resize 256, crop 224)",
+  "layer": "last_hidden_state; pooled = CLS"
+ },
+ "params_m": 22.1,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 1.3,
+  "run_s": 3.4,
+  "items_per_s": 29.44,
+  "audio_hours": 0.0,
+  "x_realtime": null,
+  "peak_rss_mb": 983,
+  "disk_mb": 4.79
+ }
+}

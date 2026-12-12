@@ -1,0 +1,32 @@
+{
+ "encoder": "clap_audio",
+ "model_id": "laion/clap-htsat-unfused",
+ "revision": "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a",
+ "modality": "sound",
+ "arm": "A",
+ "n": 100,
+ "token_dim": 512,
+ "pooled_dim": 512,
+ "max_tokens": 64,
+ "mean_tokens": 1.0,
+ "dtype": "float16",
+ "preprocessing": {
+  "processor": "ClapProcessor audio 48 kHz, default truncation (rand_trunc to 10 s; not deterministic beyond 10 s)",
+  "layer": "audio projection (pooled only)"
+ },
+ "params_m": 153.5,
+ "torch": "2.15.0+cu132",
+ "transformers": "5.27.1",
+ "python": "3.13.18",
+ "device": "cpu",
+ "threads": 4,
+ "cost": {
+  "load_s": 1.8,
+  "run_s": 8.2,
+  "items_per_s": 12.14,
+  "audio_hours": 0.603,
+  "x_realtime": 263.5,
+  "peak_rss_mb": 1633,
+  "disk_mb": 0.23
+ }
+}
