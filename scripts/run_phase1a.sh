@@ -50,6 +50,11 @@ json.dump(rec, open(out, "w"), indent=1); print(json.dumps(rec)[:400])
 PYEOF
   ;;
 data)
+  # rebuild the manifest if it predates the Clotho group-id fix (clotho:<official split>/<stem>); Flickr files are reused
+  if [ -s "$W/data/manifest.jsonl" ] && ! grep -q '"clotho:evaluation/' "$W/data/manifest.jsonl"; then
+    echo "old manifest (Clotho ids without split): rebuilding"; mv "$W/data/manifest.jsonl" "$W/data/manifest.old.jsonl"
+    rm -rf "$W/data/sound"; mkdir -p "$W/data/sound"
+  fi
   [ -s "$W/data/manifest.jsonl" ] || $PY -I "$REPO/mncm/data.py" --out "$W/data" --mode full
   # cross-check the mirror's split mapping against the official Clotho CSVs (Zenodo record 4783391)
   for s in validation evaluation; do

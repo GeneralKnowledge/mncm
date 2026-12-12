@@ -27,6 +27,10 @@ KARPATHY = "gpantaz/karpathy_split"
 CLOTHO = "gijs/clotho"
 # mirror split name -> official Clotho split name
 CLOTHO_SPLITS = {"train": "development", "validation": "validation", "test": "evaluation"}
+
+
+def clotho_gid(msplit, fn):
+    return f"clotho:{CLOTHO_SPLITS[msplit]}/{os.path.splitext(fn)[0]}"
 LIC = {
     "flickr_image": "Flickr8k research-use terms (UIUC); mirror states none",
     "flickr_caption": "Flickr8k terms (UIUC); mirror label apache-2.0 is the uploader's, not authoritative",
@@ -96,9 +100,15 @@ def main():
     order = dev[:]
     random.Random(0).shuffle(order)
     dev_split = {fn: ("train" if i < 2000 else "unused") for i, fn in enumerate(order)}
+    # Clotho reuses 4 file names across official splits for different recordings, so the group id
+    # carries the official split: clotho:<split>/<stem>
+    stems = collections.defaultdict(list)
+    for (msplit, fn) in cl:
+        stems[os.path.splitext(fn)[0]].append(CLOTHO_SPLITS[msplit])
+    report["checks"]["clotho_names_reused_across_splits"] = {k: v for k, v in sorted(stems.items()) if len(v) > 1}
     for (msplit, fn), v in cl.items():
         sp = dev_split[fn] if msplit == "train" else ("val" if msplit == "validation" else "test")
-        groups["clotho:" + os.path.splitext(fn)[0]] = dict(dataset="clotho", split=sp, caps=v["caps"], fn=fn, msplit=msplit)
+        groups[clotho_gid(msplit, fn)] = dict(dataset="clotho", split=sp, caps=v["caps"], fn=fn, msplit=msplit)
     for g, v in groups.items():
         v["held_out"] = held_out(v["caps"])
         v["ood"] = bool(v["held_out"])
@@ -136,33 +146,51 @@ def main():
             for n in range(5):
                 need_a[aloc[f"{g}_{n}"]].add(f"{g}_{n}")
         else:
-            need_c[cl[(v["msplit"], v["fn"])]["loc"]].add(v["fn"])
+            need_c[cl[(v["msplit"], v["fn"])]["loc"]].add((v["msplit"], v["fn"]))
+    # Flickr media from an earlier completed run in the same --out are reused (they do not depend on
+    # the Clotho grouping); a row group is fetched again unless every file it should give is on disk.
+    def existing(sub):
+        by = collections.defaultdict(list)
+        for x in os.listdir(f"{a.out}/{sub}"):
+            by[os.path.splitext(x)[0]].append(os.path.splitext(x)[1])
+        return {k: v[0] for k, v in by.items() if len(v) == 1}
+    have_speech, reused = existing("speech"), 0
     for (f, rg), ids in sorted(need_a.items()):
-        t = pq.ParquetFile(fs.open(f)).read_row_group(rg)
-        for uid, au in zip(t.column("id").to_pylist(), t.column("audio").to_pylist()):
-            if uid in ids:
-                ext = os.path.splitext(au.get("path") or "x.wav")[1] or ".wav"
-                open(f"{a.out}/speech/{uid}{ext}", "wb").write(au["bytes"])
-                nbytes += len(au["bytes"])
-                g = uid.rsplit("_", 1)[0]
-                man.append(dict(id=uid, modality="speech", group=g, caption_index=int(uid.rsplit("_", 1)[1]),
-                                file=f"speech/{uid}{ext}", source=f"{FLICKR}@{rev[FLICKR]}", licence=LIC["flickr_speech"]))
+        if all(u in have_speech for u in ids):
+            rows = [(u, have_speech[u], None) for u in sorted(ids)]
+            reused += len(rows)
+        else:
+            t = pq.ParquetFile(fs.open(f)).read_row_group(rg)
+            rows = [(u, os.path.splitext(au.get("path") or "x.wav")[1] or ".wav", au["bytes"])
+                    for u, au in zip(t.column("id").to_pylist(), t.column("audio").to_pylist()) if u in ids]
+        for uid, ext, data in rows:
+            if data is not None:
+                open(f"{a.out}/speech/{uid}{ext}", "wb").write(data)
+            nbytes += os.path.getsize(f"{a.out}/speech/{uid}{ext}")
+            g = uid.rsplit("_", 1)[0]
+            man.append(dict(id=uid, modality="speech", group=g, caption_index=int(uid.rsplit("_", 1)[1]),
+                            file=f"speech/{uid}{ext}", source=f"{FLICKR}@{rev[FLICKR]}", licence=LIC["flickr_speech"]))
     for (f, rg), ids in sorted(need_i.items()):
-        t = pq.ParquetFile(fs.open(f)).read_row_group(rg, columns=["id", "image"])
-        for uid, im in zip(t.column("id").to_pylist(), t.column("image").to_pylist()):
-            if uid in ids:
-                open(f"{a.out}/images/{uid}.jpg", "wb").write(im["bytes"])
-                nbytes += len(im["bytes"])
-                man.append(dict(id=uid, modality="image", group=uid, file=f"images/{uid}.jpg",
-                                source=f"{FLICKR}@{rev[FLICKR]}", licence=LIC["flickr_image"]))
-                add_text(uid, groups[uid], f"{CAPS}@{rev[CAPS]}", LIC["flickr_caption"])
-    for (f, rg), fns in sorted(need_c.items()):
+        if all(os.path.isfile(f"{a.out}/images/{u}.jpg") for u in ids):
+            rows = [(u, None) for u in sorted(ids)]
+            reused += len(rows)
+        else:
+            t = pq.ParquetFile(fs.open(f)).read_row_group(rg, columns=["id", "image"])
+            rows = [(u, im["bytes"]) for u, im in zip(t.column("id").to_pylist(), t.column("image").to_pylist()) if u in ids]
+        for uid, data in rows:
+            if data is not None:
+                open(f"{a.out}/images/{uid}.jpg", "wb").write(data)
+            nbytes += os.path.getsize(f"{a.out}/images/{uid}.jpg")
+            man.append(dict(id=uid, modality="image", group=uid, file=f"images/{uid}.jpg",
+                            source=f"{FLICKR}@{rev[FLICKR]}", licence=LIC["flickr_image"]))
+            add_text(uid, groups[uid], f"{CAPS}@{rev[CAPS]}", LIC["flickr_caption"])
+    for (f, rg), wanted in sorted(need_c.items()):
         t = pq.ParquetFile(fs.open(f)).read_row_group(rg, columns=["file_name", "audio"])
+        fns = {fn: ms for ms, fn in wanted}  # one parquet file holds one mirror split
         for fn, au in zip(t.column("file_name").to_pylist(), t.column("audio").to_pylist()):
             if fn in fns:
-                cid = os.path.splitext(fn)[0]
-                g = "clotho:" + cid
-                safe = cid.replace("/", "_")
+                g = clotho_gid(fns[fn], fn)
+                safe = g.split(":", 1)[1].replace("/", "__")
                 ext = os.path.splitext(au.get("path") or fn)[1] or ".wav"
                 open(f"{a.out}/sound/{safe}{ext}", "wb").write(au["bytes"])
                 nbytes += len(au["bytes"])
@@ -185,7 +213,7 @@ def main():
     split_of = collections.defaultdict(set)
     for r in man:
         split_of[r["group"]].add(r["split"])
-    report["checks"].update(incomplete_groups=len(bad), groups_spanning_splits=sum(len(s) > 1 for s in split_of.values()),
+    report["checks"].update(flickr_files_reused=reused, incomplete_groups=len(bad), groups_spanning_splits=sum(len(s) > 1 for s in split_of.values()),
                             media_bytes=nbytes)
     cnt = collections.Counter((r["dataset"], r["split"], r["ood"], r["modality"]) for r in man)
     report["counts"] = {f"{k[0]}/{k[1]}/{'ood' if k[2] else 'id'}/{k[3]}": v for k, v in sorted(cnt.items())}

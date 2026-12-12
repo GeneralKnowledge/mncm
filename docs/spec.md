@@ -22,6 +22,8 @@ Kept separate from GeneralKnowledge/1060. Moves to a new `GeneralKnowledge/mncm`
 | Gate arithmetic | "Beats" = the shared configuration's worst seed is better than the baseline's best seed |
 | Honesty rule | The ladder is pre-registered. If shared codes stay modality-separated, that is the result; no extra tuning toward a desired outcome |
 
+Clotho file names: 4 names are reused across official splits for different recordings (different audio and captions): two shared by validation and evaluation, one by development and validation, one by development and evaluation. Clotho group ids are therefore `clotho:<official split>/<stem>`, and the run checks the manifest against the official validation and evaluation lists (1,045 each).
+
 Known data limitation: the Clotho mirror stores audio at 16 kHz (the official release is 44.1 kHz). BEATs and HuBERT run at 16 kHz anyway; CLAP (48 kHz) sees upsampled 16 kHz audio, which is recorded in the feature metadata.
 
 ### §0. Amendments in v2.1 (second review)
