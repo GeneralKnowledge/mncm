@@ -152,9 +152,16 @@ def run(name, modality, corruption, data, cache, bs, dev, beats_ckpt):
         ims = [Image.open(p).convert("RGB") for _, p in chunk]
         return [corrupt_image(im, corruption) for im in ims] if corruption else ims
 
+    moved = 0
     for i in range(0, len(todo), bs):
         chunk = todo[i:i + bs]
         ids += [c[0] for c in chunk]
+        # move the previous chunk's outputs off the GPU (same fp16 values as converting at the end;
+        # keeping them on the GPU ran Qwen3 out of memory on the 6 GB card)
+        for k in range(moved, len(toks)):
+            toks[k] = toks[k].detach().to("cpu", torch.float16)
+            pooled[k] = pooled[k].detach().to("cpu", torch.float16)
+        moved = len(toks)
         if name in ("siglip2_image", "dinov2_small"):
             inp = proc(images=get_images(chunk), return_tensors="pt").to(dev)
             if name == "siglip2_image":
