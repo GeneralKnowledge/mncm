@@ -1,0 +1,80 @@
+{
+ "mode": "smoke",
+ "revisions": {
+  "deep9539/flickr-audio-image": "eccef427e2398ade609d40c1dcc9b5c30dce8641",
+  "shivangibithel/Flickr8k": "89173bc6ee039ac347ced51fb19ea1260d4c4b38",
+  "gpantaz/karpathy_split": "6d16916e8b915bd0a55bd1b7ba31ad0bd50b1160",
+  "gijs/clotho": "93be4f14a2d662389bb30c324781d2b489b583fd"
+ },
+ "checks": {
+  "flickr_captions_match_karpathy": 8000,
+  "flickr_images_in_karpathy": 8000,
+  "flickr_groups_with_image_5caps_5audio": 8000,
+  "clotho_counts": {
+   "train": 3839,
+   "validation": 1045,
+   "test": 1045
+  },
+  "incomplete_groups": 0,
+  "groups_spanning_splits": 0,
+  "media_bytes": 212799048
+ },
+ "counts": {
+  "clotho/test/id/sound": 40,
+  "clotho/test/id/text": 200,
+  "clotho/train/id/sound": 40,
+  "clotho/train/id/text": 200,
+  "clotho/train/ood/sound": 20,
+  "clotho/train/ood/text": 100,
+  "clotho/val/id/sound": 40,
+  "clotho/val/id/text": 200,
+  "flickr8k/test/id/image": 40,
+  "flickr8k/test/id/speech": 200,
+  "flickr8k/test/id/text": 200,
+  "flickr8k/train/id/image": 40,
+  "flickr8k/train/id/speech": 200,
+  "flickr8k/train/id/text": 200,
+  "flickr8k/train/ood/image": 20,
+  "flickr8k/train/ood/speech": 100,
+  "flickr8k/train/ood/text": 100,
+  "flickr8k/val/id/image": 40,
+  "flickr8k/val/id/speech": 200,
+  "flickr8k/val/id/text": 200
+ },
+ "held_out_groups": {
+  "skateboard": 10,
+  "birds": 11,
+  "door": 7,
+  "surf": 3,
+  "rain": 10,
+  "horse": 1
+ },
+ "primary_categories": {
+  "dog": 35,
+  "car": 28,
+  "child": 26,
+  "people": 26,
+  "water": 22,
+  "other": 16,
+  "music": 11,
+  "ball": 11,
+  "man": 11,
+  "wind": 11,
+  "street": 9,
+  "river": 8,
+  "machine": 8,
+  "crowd": 7,
+  "bike": 6,
+  "woman": 6,
+  "grass": 6,
+  "ocean": 6,
+  "snow": 5,
+  "mountain": 4,
+  "train": 4,
+  "engine": 4,
+  "beach": 3,
+  "footsteps": 3,
+  "pool": 2,
+  "traffic": 2
+ }
+}

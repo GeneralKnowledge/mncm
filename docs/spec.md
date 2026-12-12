@@ -1,15 +1,35 @@
 # Multimodal Next-Concept Modeling (MNCM): design and Phase 1 spec
 
-**Version 2.1, 2026-12-12.** v2 plus your second review's amendments (§0). v1 is kept as `spec-v1.md`.
-Status: spec accepted with these amendments; **only the 500-example cloud pilot is approved.** The full Phase 1a download and training ladder need a further go after the pilot report.
+**Version 2.2, 2026-12-12.** v2.1 plus the pre-flight decisions after the pilot (§0.2). v1 is kept as `spec-v1.md`.
+Status: **full Phase 1a approved** (2026-12-12, after the pilot report) subject to the v2.2 pre-flight changes: downloads, feature caching, the full ladder and evaluation. No automatic progression to Phase 2.
 Kept separate from GeneralKnowledge/1060. Moves to a new `GeneralKnowledge/mncm` repo once this spec is agreed.
+
+### §0.2 Pre-flight changes in v2.2 (after the pilot)
+
+| Item | Decision |
+|---|---|
+| L1 codebook size | **K1 = 256** by default; 1,024 kept as an ablation (B4K1024) |
+| Shared-level payload | 1 × 8 + 8 × 10 = **88 bits** per item. B0-budget now matches 88 bits exactly (8 dims × 11 bits scalar; 8 sub-vectors × 2,048 centroids PQ), with zero per-item overhead and shared tables reported separately |
+| Code space | Factorised codes: P_k projects to a 32-dim space that is l2-normalised; nearest neighbour by cosine; EMA codebooks with dead-code restart (the pilot's first VQ collapsed to 4 codes) |
+| Continuous warm-up | Every quantised rung (B1–B4 and ablations) trains its **own** objective for the first 10% of steps with quantisation off (B2: reconstruction; B3: + contrastive; B4/B1: + cross-reconstruction). Model selection only among quantised checkpoints |
+| Balanced codebook initialisation | During the second half of warm-up, code-space vectors are collected per modality; at the switch every shared codebook is initialised by spherical k-means++ on a reservoir with **the same number of vectors from every modality** (up to 4,096 each); per-modality codebooks from their own modality. Fixes the pilot's first-batch, single-modality initialisation |
+| CLAP audio | Deterministic centre crop of 10 s |
+| Feature storage | fp16, packed per encoder (N × T × D, T ≤ 32 tokens), kept in memory in fp16 and cast per batch |
+| Clotho splits | 2,000 development clips (seed 0) for training; **official validation (1,045) for model selection**; **official evaluation (1,045) for final testing**; remaining 1,839 development clips unused. Mirror names mapped explicitly: train→development, validation→validation, test→evaluation, and checked against the official Zenodo CSVs on the run machine |
+| Held-out categories | horse, skateboard, surf, rain, door, birds, with aliases fixed in code (`mncm/categories.py`), e.g. surf = surf/surfs/surfer/surfers/surfing/surfboard/surfboards |
+| Arm B sound encoder | **BEATs_iter3, pre-trained** (not the AudioSet fine-tuned checkpoints), from the official Microsoft link; URL, size, SHA-256, checkpoint config and code revision (microsoft/unilm 31c5b904) recorded |
+| Seed rule | Three seeds (0, 1, 2) for B0, B1 and the two best shared configurations per arm, chosen on validation only; all seeds reported |
+| Gate arithmetic | "Beats" = the shared configuration's worst seed is better than the baseline's best seed |
+| Honesty rule | The ladder is pre-registered. If shared codes stay modality-separated, that is the result; no extra tuning toward a desired outcome |
+
+Known data limitation: the Clotho mirror stores audio at 16 kHz (the official release is 44.1 kHz). BEATs and HuBERT run at 16 kHz anyway; CLAP (48 kHz) sees upsampled 16 kHz audio, which is recorded in the feature metadata.
 
 ### §0. Amendments in v2.1 (second review)
 
 | Review point | Change |
 |---|---|
 | Multi-positive contrastive learning | All items from the same source image or clip are positives for each other, never negatives; hard negatives exclude them too (§4.3) |
-| Stricter budget comparison | Exact 90-bit accounting incl. overhead, same candidate pools, retrieval before and after compression, B0 given the same adapters as B4, separate parameter and compute accounting (§4.5) |
+| Stricter budget comparison | Exact bit accounting (90 in v2.1, 88 from v2.2) incl. overhead, same candidate pools, retrieval before and after compression, B0 given the same adapters as B4, separate parameter and compute accounting (§4.5) |
 | Clotho validation split | Dev 3,839 → 2,000 train / 400 validation / 1,439 unused; official eval 1,045 untouched until final measurements. Same rule for the Flickr8k test split (§4.4) |
 | Licences in the manifest | Per-source licences recorded per item in the data manifest (§4.4) |
 | Code usage vs semantics | Category-matched chance baseline for code overlap, and reported counter-examples (§4.6) |
@@ -77,9 +97,9 @@ For an item x of modality m:
 - Slots: h = A_m(F_m(x)) ∈ R^{S×d}, where F_m is the frozen encoder and S = 32.
 - Residual start: r^(0) = h.
 - For each level k = 1, 2, 3:
-  - u_k = P_k(r^(k−1)) ∈ R^{ℓ_k×d}. P_k is fixed area pooling from S to ℓ_k positions (as NCM and VAR downsample), followed by a learned linear map.
-  - e_k[j] = argmin_{c ∈ C_k} ‖u_k[j] − c‖ for each position j, with a straight-through estimator.
-  - D_k(e_k) = U_k(W_k e_k) ∈ R^{S×d}, where W_k is a learned linear map and U_k is fixed upsampling back to S slots.
+  - u_k = normalise(P_k(pool_k(r^(k−1)) + pos_k)) ∈ R^{ℓ_k×c}, c = 32 (v2.2). pool_k is fixed area pooling from S to ℓ_k positions (as NCM and VAR downsample), P_k a learned linear map, pos_k the shared position embeddings.
+  - e_k[j] = argmax_{c ∈ C_k} ⟨u_k[j], c⟩ over unit-norm codewords (= nearest neighbour on the sphere), with a straight-through estimator.
+  - D_k(e_k) = U_k(W_k e_k) ∈ R^{S×d}, where W_k: R^c → R^d is a learned linear map and U_k is fixed upsampling back to S slots.
   - r^(k) = r^(k−1) − D_k(e_k).
 - Cumulative reconstruction: **z^(k) = Σ_{i=1..k} D_i(e_i)**, which is also h − r^(k).
 - Feature decoder: x̂^(k) = G_m(z^(k)) predicts the pooled encoder features of x.
@@ -94,9 +114,9 @@ Answers to your questions:
 | Different numbers of active slots per modality? | None in Phase 1. Every modality uses the same ℓ_k, and short inputs (text) are padded inside the adapter. Variable length waits for the time axis in Phase 2. |
 | Single code baseline? | Yes. **ℓ1 = 1 is the primary configuration** because it is easiest to interpret, and ℓ1 = 2 is the variant. |
 
-Starting sizes, to be tuned in the pilot by code usage: K1 = 256 and 1,024; K2 = 1,024; K3 = 1,024 per modality. Codebooks use EMA updates with dead-code restart.
+Sizes (v2.2): K1 = 256 (1,024 as ablation); K2 = 1,024; K3 = 1,024 per modality. Codebooks use EMA updates with dead-code restart, and are initialised from a balanced reservoir at the end of warm-up (§0.2).
 
-Representation budget per item: L1+L2 at ℓ1 = 1, K1 = 1,024, K2 = 1,024 = 9 codes × 10 bits = **90 bits**. This number is used for budget-matched baselines (§4.5).
+Representation budget per item (v2.2): L1+L2 at ℓ1 = 1, K1 = 256, K2 = 1,024 = 8 + 8 × 10 = **88 bits**. This number is used for budget-matched baselines (§4.5). (The K1 = 1,024 ablation carries 90 bits and is reported with that figure.)
 
 **Designed for CPU inference from day one:** codes are small integers, a level is a table lookup plus a small linear map, and the adapters are small. A later Phase 2 predictor can run on the laptop CPU or the iPhone without a large continuous latent model.
 
@@ -113,7 +133,7 @@ Frozen pretrained encoders with cached features. Only adapters, the residual VQ,
 | Image | SigLIP 2 base image tower (`google/siglip2-base-patch16-224`) | DINOv2 (`facebook/dinov2-small`; base if the pilot allows) |
 | Text | SigLIP 2 text tower and CLAP text tower, concatenated | **Sentence encoder first** (`sentence-transformers/all-MiniLM-L6-v2`, Apache-2.0); Qwen3-0.6B mean-pooled hidden states as a second experiment |
 | Speech | HuBERT base (`facebook/hubert-base-ls960`) | same HuBERT |
-| Environmental sound | CLAP audio tower (`laion/clap-htsat-unfused`) | self-supervised audio encoder: BEATs (iter3, pre-trained only, not the AudioSet-finetuned one) if it loads cleanly in the pilot, else HuBERT |
+| Environmental sound | CLAP audio tower (`laion/clap-htsat-unfused`), deterministic 10 s centre crop | **BEATs_iter3 pre-trained** (official Microsoft checkpoint, not the AudioSet fine-tuned variants) |
 
 Two notes:
 - **Speech is unaligned in both arms.** No small, open speech encoder shares a space with SigLIP text, so speech↔text is always a test of whether alignment is learned.
@@ -145,11 +165,11 @@ Total Phase 1a download: **~8.6 GB** of data and **~3–4 GB** of encoder weight
 
 **Splits:**
 - Flickr8k is split by **image identity**: all 5 captions and 5 recordings of a test image stay in test. The standard 6,000 / 1,000 / 1,000 image split is used, restricted to the 8,000 images with audio.
-- Clotho is split by **clip identity**, so all 5 captions of a clip stay together: dev 3,839 clips → **2,000 train / 400 validation / 1,439 unused** (fixed random choice, seed and id lists saved); the **official eval 1,045 clips are untouched until final measurements**.
+- Clotho is split by **clip identity**, so all 5 captions of a clip stay together (v2.2): **2,000 development clips for training** (seed 0, list saved), **official validation 1,045 clips for model selection**, **official evaluation 1,045 clips untouched until final measurements**, 1,839 development clips unused.
 - Flickr8k follows the same rule: model choice and early stopping use the 1,000-image validation split only; the 1,000 test images are untouched until final measurements.
 - The pilot uses training and validation items only.
 - **Data manifest**: one row per item with source, group id, split, and licence: Flickr8k images (Flickr8k research terms, UIUC), written captions (Flickr8k terms), spoken captions (CC BY-SA 4.0, Flickr Audio Caption Corpus), Clotho audio (the clip's own Freesound licence), Clotho captions (Tampere University licence, mainly non-commercial with attribution, per the Zenodo record). The mirrors' own licence labels are recorded but not trusted.
-- **Held-out semantic categories.** About 6 noun categories are chosen from caption frequencies, mid-frequency (for example *horse, bicycle, snow, surfboard* in Flickr8k, *rain, birds* in Clotho; the final list is fixed in the pilot). Every item whose captions mention them is removed from training and forms a separate category-OOD test set.
+- **Held-out semantic categories (fixed in v2.2):** *horse, skateboard, surf* (Flickr8k), *rain, door* (Clotho) and *birds* (both, so one bridging category is held out on both sides), with aliases in `mncm/categories.py`. Every group whose captions mention one is removed from training. The category-OOD test set is those groups from the train and test splits (never trained on); OOD groups in the validation split are not used at all.
 - Category labels for hard negatives and the semantic probe come from caption nouns (a fixed list of ~40 nouns), and are never used as a training target in the main losses.
 
 ### 4.5 Baseline and ablation ladder
@@ -159,7 +179,7 @@ All rungs use the same cached features, adapters, data and seeds.
 | Rung | Model | Answers |
 |---|---|---|
 | **B0** | Frozen features + **the same adapters A_m and pooling as B4** + projection, multi-positive contrastive, **no quantisation**. B0-lin (linear projection only) reported alongside | How far ordinary contrastive learning gets with equal adapter capacity |
-| **B0-budget** | B0's vectors compressed to exactly 90 bits per item (below) | Whether the hierarchical structure makes the same bits more useful |
+| **B0-budget** | B0's vectors compressed to exactly 88 bits per item (below) | Whether the hierarchical structure makes the same bits more useful |
 | **B1** | Adapters + **independent per-modality VQs** (same hierarchy, nothing shared) | Does sharing matter? |
 | **B2** | Shared L1/L2 VQ, reconstruction only, **no contrastive** | Does sharing alone create alignment? |
 | **B3** | Shared VQ + contrastive | |
@@ -169,10 +189,10 @@ All rungs use the same cached features, adapters, data and seeds.
 | B4 −L3 / +L3 | With and without the modality-specific level | Does L3 restore detail without hurting shared meaning? |
 
 **Budget accounting (B0-budget vs B4):**
-- Per-item storage is exactly 90 bits for both, counting everything stored per item: B4 = 1×10 + 8×10 bits of code indices. B0-budget = a learned linear map to 9 dims with 10-bit uniform scalar quantisation per dim, using fixed per-dimension ranges learned on training data (so no per-item scale is stored); a product-quantised variant (9 sub-vectors × 1,024-entry codebooks) is also reported, since it is the most like-for-like.
+- Per-item storage is exactly 88 bits for both (v2.2), counting everything stored per item: B4 = 1×8 + 8×10 bits of code indices. B0-budget-sq = a learned linear map to 8 dims with 11-bit uniform scalar quantisation per dim, using fixed per-dimension ranges (0.1/99.9 percentiles) from training data, so no per-item scale is stored; B0-budget-pq = 8 sub-vectors of the 128-d embedding × 2,048-entry codebooks (11 bits each), the most like-for-like. Both report 0 bits of per-item overhead.
 - Shared tables (codebooks, ranges, PQ codebooks) are model parameters, not per-item storage, and are reported in parameter accounting.
 - Identical held-out candidate pools and queries for every rung.
-- Retrieval is reported for B0 **before** compression (continuous) and **after** (90 bits), and for B4 on z^(2) vectors and on codes only.
+- Retrieval is reported for B0 **before** compression (continuous, also the 8-dim map before quantisation) and **after** (88 bits), and for B4 on z^(1)/z^(2) vectors and on codes only.
 - A separate table gives, per rung: trainable parameters, shared-table size, encode FLOPs and CPU latency per item, and retrieval cost per query. A win only counts if it doesn't come from a bigger adapter or decoder.
 
 ### 4.6 What "sharing a code" means: three levels
@@ -200,13 +220,13 @@ Plus **codebook diagnostics**: usage perplexity, % of codes used, and per-code f
 | Shared semantics | Paired code overlap minus category-matched chance (§4.6), with confidence intervals, plus counter-example rates |
 | Modality leakage | Linear probe for modality on z^(1), z^(2), z^(3), **alongside** a semantic-category probe on the same vectors. Wanted: the semantic probe stays high while the modality probe falls from L3 to L1. No near-chance requirement |
 | Reconstruction | Feature reconstruction (cosine, R² vs mean predictor) at each level k = 1, 2, 3 per modality, reported separately from retrieval. L3 must restore detail: z^(3) recon ≫ z^(2), with L1+L2 retrieval no worse than without L3 |
-| Quantisation benefit | B4 vs B0-budget at the same 90 bits on retrieval and the semantic probe |
+| Quantisation benefit | B4 vs B0-budget at the same 88 bits on retrieval and the semantic probe |
 | Generalisation | Everything above on (a) held-out image/clip identities and (b) the held-out categories |
 | Fine distinctions | Within-category retrieval (dog image → its own caption among only dog captions) |
 | Robustness | Corrupted inputs: speech + noise at 10 and 0 dB SNR; image centre-crop 60% and downscale to 64 px; text with 15% word dropout. Measured: L1 identity and composition agreement between clean and corrupted, and retrieval of the clean partner |
 | Stability | B0, B1 and the best two shared configurations repeated with **3 seeds**; mean ± spread reported |
 
-**Phase 2 is justified only if** the shared hierarchy (B3/B4) beats B0-budget and B1 on retrieval and semantic probes in arm B, beyond seed spread, on held-out identities *and* held-out categories, without giving up per-level reconstruction. Arm A alone passing means "alignment preserved", and that is how it would be reported.
+**Phase 2 is justified only if** (gate arithmetic: worst seed better than the baseline's best seed) the shared hierarchy (B3/B4) beats B0-budget and B1 on retrieval and semantic probes in arm B, beyond seed spread, on held-out identities *and* held-out categories, without giving up per-level reconstruction. Arm A alone passing means "alignment preserved", and that is how it would be reported.
 
 ### 4.8 Pilot first (500 examples)
 
