@@ -233,7 +233,7 @@ def run(name, modality, corruption, data, cache, bs, dev, beats_ckpt):
                 toks.append(pool_tokens(h)); pooled.append(P[j])
     dt = time.time() - t0
     toks = [t.detach().to("cpu", torch.float16) for t in toks]
-    pooled = torch.stack(pooled).detach().to("cpu", torch.float16)
+    pooled = torch.stack([p.detach().to("cpu", torch.float16) for p in pooled])  # last chunk may still be on the GPU
     L = torch.tensor([t.shape[0] for t in toks])
     X = torch.zeros(len(toks), int(L.max()), toks[0].shape[1], dtype=torch.float16)  # packed, zero-padded
     for i, t in enumerate(toks):
