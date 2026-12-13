@@ -18,6 +18,9 @@ Kept separate from the GTX 1060 inference engine until Phase 1 shows a measurabl
 | `mncm/model.py` | Shared multiscale residual VQ tokenizer (B1–B4), continuous baseline B0, balanced codebook initialisation |
 | `mncm/store.py` | fp16 in-memory feature store per arm |
 | `mncm/train.py` | One ladder rung: multi-positive contrastive loss, hard negatives, warm-up, validation-only model selection |
+| `mncm/report.py` | Phase 1a report tables (per-direction retrieval, sharing vs chance, codebook use, probes, reconstruction, robustness, costs) from a results pack |
+| `mncm/compress/` | Compression-phase tooling (not approved to run): bitstream coder, BD-rate + paired hierarchical bootstrap, C0 grid trainer/evaluator; `selftest.py` |
+| `scripts/run_c0_grid.sh` | C0 reference curve; refuses to run without `MNCM_APPROVED=c0-grid` |
 | `mncm/evaluate.py` | Every §4.6–4.7 measurement, 88-bit budget baselines, costs |
 | `mncm/ladder.py`, `mncm/summarise.py` | The pre-registered ladder, seed repeats, final evaluation, SUMMARY.md |
 | `scripts/run_phase1a.sh` | Full Phase 1a on a GPU machine (setup, BEATs, data, features, ladder); resumable |

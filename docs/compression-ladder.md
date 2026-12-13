@@ -58,6 +58,8 @@ The payload of one item includes everything a decoder needs that is not in the s
 
 Fixed-length codes (C0) are also stored through the same container, so headers are charged equally.
 
+Two entropy-coded byte counts are reported, because they differ a lot at these sizes: **per-item** (each item its own range-coded stream, so any item can be decoded alone) and **streamed** (all items of a split in one stream, bytes divided by the item count). The range coder writes 32-bit words, so per-item coding of an ~11-byte payload loses about 2-4 bytes to word padding; in the tooling self-test a skewed source with a 6.8-byte ideal payload cost 10.9 bytes per item but 6.8 bytes streamed. Curves use per-item bytes as the primary rate (random access is what a concept store needs); streamed bytes are shown alongside.
+
 Two rate scopes are reported for every method, because Phase 1a's 88 bits cover only the shared levels L1+L2:
 
 - **Shared payload:** bytes for the levels used for retrieval and probes (L1+L2 in C0).
@@ -98,9 +100,10 @@ Shared-payload points (task curves; no L3, as in B4 −L3):
 | S1 | 1 | 2 | 8 + 20 = 28 |
 | S2 | 1 | 4 | 8 + 40 = 48 |
 | S3 | 1 | 8 | 8 + 80 = **88** (Phase 1a) |
-| S4 | 1 | 12 | 8 + 120 = 128 |
-| S5 | 1 | 16 | 8 + 160 = 168 |
-| S6 | 1 | 24 | 8 + 240 = 248 |
+| S4 | 1 | 16 | 8 + 160 = 168 |
+| S5 | 1 | 32 | 8 + 320 = 328 |
+
+(Position counts must divide the adapter's 32 slots, because each level upsamples back to 32 slots by repetition; 12 and 24 positions from the first draft are not possible without changing the model, so the grid uses 2/4/8/16/32.)
 
 Full-payload points (reconstruction curves; ℓ1 = 1, ℓ2 = 8, L3 varied, per-modality L3 as in Phase 1a):
 
@@ -122,7 +125,7 @@ Other methods are compared at these rates. Where their own points fall in betwee
 ### 5.2 Curves
 
 - Each method gets **at least 5 operating points**, from its own rate knob (β for entropy methods, positions or sub-codebooks for fixed-rate methods), spanning roughly the C0 range.
-- **Fixed budget:** distortion at the C0 grid rates (28 to 248 shared; 88 to 408 full).
+- **Fixed budget:** distortion at the C0 grid rates (28 to 328 bits shared; 88 to 408 full).
 - **Fixed quality:** bytes needed to reach (a) 90% and 97% of the continuous B0 R@5, and (b) the reconstruction R² of C0 at F3 and F5.
 - **Summary number:** BD-rate (average byte saving over the overlapping quality range) against the C0 reference, separately for R@5 and reconstruction R².
 
@@ -150,7 +153,7 @@ Priority order: **C1, then C2 + C3, then C5.** C4 and C6 after those. C7 last.
 
 ### C0: existing tokenizer (reference)
 
-The Phase 1a configuration chosen on validation (expected B4 at 88 bits; whatever Phase 1a selects), retrained at each operating point of §5.1 (shared points S1-S6, full points F1-F5). Also the continuous B0 as the quality ceiling.
+The Phase 1a configuration chosen on validation (expected B4 at 88 bits; whatever Phase 1a selects), retrained at each operating point of §5.1 (shared points S1-S5, full points F1-F5). Also the continuous B0 as the quality ceiling.
 
 ### C1: shared code + conditional private residuals (priority 1)
 
@@ -220,7 +223,7 @@ Low-rank or shared decoders and codebook compression (idea 8) change overhead, n
 
 | Step | Runs (per arm) | Rough GPU time |
 |---|---|---|
-| C0 curve (6 shared + 4 extra full points × 3 seeds) + codebook check + C0-ec | ~33 | 3-5 h |
+| C0 curve (5 shared + 4 extra full points × 3 seeds) + codebook check + C0-ec | ~33 | 3-5 h |
 | C1 (3 variants × 5 points × 3 seeds, single + joint eval) | 45 | 5-7 h |
 | C2 (4 splits × ±rotation × 5 points, 1 seed; then 3 seeds for top 2) | ~50 | 5-7 h |
 | C3 (3 entropy models × 5 β, 1 seed; then 3 seeds for top) | ~25 | 3-5 h |
@@ -228,13 +231,20 @@ Low-rank or shared decoders and codebook compression (idea 8) change overhead, n
 
 Each stage starts with a quick 1-seed, 2-point check (minutes) before the full curve. Durations are guesses scaled from the pilot's 0.23-0.26 s/step on CPU and must be re-estimated from the Phase 1a GPU logs before asking for approval. Arm A doubles the totals.
 
-## 8. Code changes this will need (not made yet)
+## 8. Code
 
-- `mncm/coding.py`: container format, `constriction` range coding of indices with each entropy model, byte counting per field.
-- `mncm/model.py`: conditional private level (C1), PQ level with optional rotation (C2), gate/null code (C4), causal residual predictor (C5a), depth controller (C6). Existing classes unchanged so Phase 1a stays reproducible.
-- `mncm/rd.py`: curve sweeps, fixed-quality search, BD-rate with the paired hierarchical bootstrap of §5.3.
-- `mncm/evaluate.py` must also save per-item hits and errors so the bootstrap can resample items.
-- `mncm/evaluate.py`: add joint-group bytes and overhead tables; existing metrics untouched.
+Built (2026-12-13), new files only, Phase 1a code untouched; nothing has run on real data:
+
+- `mncm/compress/coding.py`: container (header, varint length), fixed-length packing, factorised range coding (`constriction`), decode round-trip check, streamed bytes.
+- `mncm/compress/rd.py`: BD-rate (monotone cubic in log rate), paired hierarchical bootstrap, §5.3 pass rule, worst-vs-best seed flag. `selftest.py` checks both on synthetic data.
+- `mncm/compress/train_c0.py` (a C0 grid point = Phase 1a trainer with other position counts), `eval_c0.py` (per-item hits, reconstruction, bytes), `rd_c0.py` (tables and BD-rate), `scripts/run_c0_grid.sh` (refuses to run unless `MNCM_APPROVED=c0-grid`). Smoke-tested end to end on the smoke data.
+
+Still to build when the phase is approved:
+
+- Context and hyperprior entropy models (C3) in `mncm/compress/coding.py`.
+- New model classes in `mncm/compress/` (not `mncm/model.py`): conditional private level (C1), PQ level with optional rotation (C2), gate/null code (C4), causal residual predictor (C5a), depth controller (C6). Existing classes unchanged so Phase 1a stays reproducible.
+- Fixed-quality search (bytes needed to reach a target) in `mncm/compress/rd.py`.
+- Joint-group bytes (C1) in `eval_c0.py`; `mncm/evaluate.py` stays untouched.
 
 ## 9. Gates and decisions for the user
 
